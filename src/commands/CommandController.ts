@@ -34,6 +34,7 @@ import {
 import type { RelativeProperty } from './RelativeValue';
 import { colorValue, matchEffectiveColor, matchNamedTemperature } from './NamedColors';
 import { adjustHexColor } from './ColorAdjust';
+import { deviceLabel, deviceNames } from '../devices/DeviceNames';
 import type { CommandResult, DeviceIO, PlannedAction } from './types';
 import {
     defaultLanguage as primaryLanguage,
@@ -213,9 +214,7 @@ function namedColorDevices(text: string, language: Language, catalog: DeviceCata
             device =>
                 device.status !== 'missing' &&
                 device.discoveredCapabilities.some(capability => capability.role?.startsWith('level.color.')) &&
-                [device.displayName, ...(device.aliases[language] ?? [])].some(name =>
-                    mentionsName(text, name, language),
-                ),
+                deviceNames(device, language).some(name => mentionsName(text, name, language)),
         );
 }
 
@@ -789,9 +788,7 @@ export class CommandController {
                         : devices.filter(
                               device =>
                                   matchingOptionIds(answer, pending.options ?? [], language).includes(device.id) ||
-                                  [device.displayName, ...(device.aliases[language] ?? [])].some(name =>
-                                      answersName(answer, name, language),
-                                  ),
+                                  deviceNames(device, language).some(name => answersName(answer, name, language)),
                           );
                     const rooms = request.selection
                         ? []
@@ -936,7 +933,7 @@ export class CommandController {
                     confidence: 1,
                     errorCode: 'DEVICE_ROOM_MISMATCH',
                     response: responseText(language, 'deviceRoomMismatch', {
-                        device: device.displayName.trim(),
+                        device: deviceLabel(device, language).trim(),
                         room: actualRoom ?? '',
                         requested: roomMatches[0].label,
                     }),
@@ -1293,7 +1290,7 @@ export class CommandController {
                             ),
                     );
                 const deviceNamed = eligible.some(device =>
-                    [device.displayName, ...(device.aliases[language] ?? [])].some(
+                    deviceNames(device, language).some(
                         name =>
                             normalizeReply(name) === normalizeReply(explicitPhrase) ||
                             similarNameDistance(explicitPhrase, name) !== undefined,
@@ -1328,7 +1325,7 @@ export class CommandController {
                             id: item.device.id,
                             label:
                                 closest.filter(other => other.label === item.label).length > 1
-                                    ? `${item.label} (${item.device.displayName})`
+                                    ? `${item.label} (${deviceLabel(item.device, language)})`
                                     : item.label,
                         }));
                         const question = responseText(language, 'capabilitySuggestion', {
@@ -1381,8 +1378,8 @@ export class CommandController {
                             return {
                                 id: device.id,
                                 label: room
-                                    ? `${device.displayName} (${roomNames(device, room, language).at(-1)})`
-                                    : device.displayName,
+                                    ? `${deviceLabel(device, language)} (${roomNames(device, room, language).at(-1)})`
+                                    : deviceLabel(device, language),
                             };
                         });
                         const pending = this.sessions.create({
@@ -1428,12 +1425,10 @@ export class CommandController {
             if (!resolution.selected) {
                 const fuzzyCandidates = resolution.candidates.filter(item => item.reasons.includes('fuzzy name'));
                 if (fuzzyCandidates.length) {
-                    const options = fuzzyCandidates.slice(0, 3).map(item => ({
-                        id: item.deviceId,
-                        label:
-                            this.catalog.list().find(device => device.id === item.deviceId)?.displayName ??
-                            item.deviceId,
-                    }));
+                    const options = fuzzyCandidates.slice(0, 3).map(item => {
+                        const device = this.catalog.list().find(entry => entry.id === item.deviceId);
+                        return { id: item.deviceId, label: device ? deviceLabel(device, language) : item.deviceId };
+                    });
                     const question = responseText(language, 'deviceSuggestion', {
                         options: options.map(item => item.label).join(', '),
                     });
@@ -1506,7 +1501,7 @@ export class CommandController {
                 const options = resolution.candidates.map(item => {
                     const device = this.catalog.list().find(record => record.id === item.deviceId);
                     const room = device?.roomIds[0];
-                    const label = device?.displayName ?? item.deviceId;
+                    const label = device ? deviceLabel(device, language) : item.deviceId;
                     return {
                         id: item.deviceId,
                         label: room && device ? `${label} (${roomNames(device, room, language).at(-1)})` : label,
@@ -1608,7 +1603,7 @@ export class CommandController {
         const selectedDevice = this.catalog.list().find(item => item.id === deviceId);
         const valueParsed = selectedDevice
             ? withoutDeviceNameNumbers(parsed, text, [
-                  selectedDevice.displayName,
+                  deviceLabel(selectedDevice, language),
                   ...(selectedDevice.aliases[language] ?? []),
               ])
             : parsed;
@@ -1710,7 +1705,7 @@ export class CommandController {
             resolver.roomMatches(text, language).find(item => device?.roomIds.includes(item.id))?.id ??
             device?.roomIds[0];
         const roomName = roomId && device ? roomNames(device, roomId, language).at(-1) : undefined;
-        const deviceName = device?.displayName ?? deviceId;
+        const deviceName = device ? deviceLabel(device, language) : deviceId;
         const requestedEntity = valueParsed.entities.find(
             entity => entity.type === 'number' || entity.type === 'percent' || entity.type === 'temperature',
         );
@@ -1790,9 +1785,7 @@ export class CommandController {
             return [{ device, capability }];
         });
         const named = eligible.filter(({ device }) =>
-            [device.displayName, ...(device.aliases[language] ?? [])].some(name =>
-                mentionsName(request.text, name, language),
-            ),
+            deviceNames(device, language).some(name => mentionsName(request.text, name, language)),
         );
         const candidates = named.length ? named : eligible;
         if (!candidates.length) {
@@ -1805,7 +1798,9 @@ export class CommandController {
             );
         }
         if (candidates.length > 1) {
-            const options = candidates.slice(0, 8).map(({ device }) => ({ id: device.id, label: device.displayName }));
+            const options = candidates
+                .slice(0, 8)
+                .map(({ device }) => ({ id: device.id, label: deviceLabel(device, language) }));
             const question = responseText(language, 'deviceChoices', {
                 options: options.map(item => item.label).join(', '),
             });
@@ -1857,7 +1852,7 @@ export class CommandController {
                 language,
                 intent,
                 confidence: 1,
-                response: responseText(language, 'mediaPlanned', { device: device.displayName }),
+                response: responseText(language, 'mediaPlanned', { device: deviceLabel(device, language) }),
                 actions: [{ deviceId: device.id, stateId: capability.stateId, status: 'planned', value: true }],
                 modelVersion,
             };
@@ -1871,7 +1866,7 @@ export class CommandController {
             confidence: 1,
             response:
                 result.status === 'accepted'
-                    ? responseText(language, 'mediaAccepted', { device: device.displayName })
+                    ? responseText(language, 'mediaAccepted', { device: deviceLabel(device, language) })
                     : languageMessage(language, `error.${result.message ?? ''}`, 'executionFailed'),
             actions: [result],
             errorCode: result.message,
@@ -1935,7 +1930,10 @@ export class CommandController {
         if (!forcedDeviceId && candidates[1] && candidates[0].score - candidates[1].score <= 10) {
             const options = candidates.slice(0, 8).map(candidate => ({
                 id: candidate.deviceId,
-                label: this.catalog.list().find(device => device.id === candidate.deviceId)!.displayName,
+                label: deviceLabel(
+                    this.catalog.list().find(device => device.id === candidate.deviceId)!,
+                    language,
+                ),
             }));
             const question = responseText(language, 'deviceChoices', {
                 options: options.map(item => item.label).join(', '),
@@ -2005,7 +2003,7 @@ export class CommandController {
         if (!decision.allowed) {
             return this.reject(request, language, decision.code, 'device.setColor', 1);
         }
-        const values = { device: device.displayName, color: color.name };
+        const values = { device: deviceLabel(device, language), color: color.name };
         if (request.mode === 'analyze') {
             return {
                 requestId: request.requestId,
@@ -2129,10 +2127,7 @@ export class CommandController {
                 if (!capabilities.length) {
                     return [];
                 }
-                const nameScore = Math.max(
-                    0,
-                    ...[device.displayName, ...(device.aliases[language] ?? [])].map(matched),
-                );
+                const nameScore = Math.max(0, ...deviceNames(device, language).map(matched));
                 const roomScore = Math.max(
                     0,
                     ...device.roomIds.flatMap(id => roomNames(device, id, language).map(matched)),
@@ -2157,7 +2152,9 @@ export class CommandController {
             return this.reject(request, language, 'DEVICE_NOT_FOUND_OR_NOT_APPROVED', 'device.adjust', 1);
         }
         if (!forcedDeviceId && eligible[1] && eligible[0].score - eligible[1].score <= 20) {
-            const options = eligible.slice(0, 8).map(item => ({ id: item.device.id, label: item.device.displayName }));
+            const options = eligible
+                .slice(0, 8)
+                .map(item => ({ id: item.device.id, label: deviceLabel(item.device, language) }));
             const question = responseText(language, 'deviceChoices', {
                 options: options.map(item => item.label).join(', '),
             });
@@ -2375,7 +2372,7 @@ export class CommandController {
             if (!decision.allowed) {
                 return this.reject(request, language, decision.code, 'device.adjust', 1);
             }
-            const values = { device: device.displayName, value: String(target), unit };
+            const values = { device: deviceLabel(device, language), value: String(target), unit };
             if (state && target === state.val) {
                 return {
                     requestId: request.requestId,
@@ -2546,7 +2543,7 @@ export class CommandController {
             return result(
                 responseText(language, devices.length ? 'catalog.devices' : 'catalog.noDevices', {
                     room: room.label,
-                    items: sorted(devices.map(device => device.displayName)),
+                    items: sorted(devices.map(device => deviceLabel(device, language))),
                 }),
             );
         }
@@ -2555,19 +2552,13 @@ export class CommandController {
         }
         const named = forcedDeviceId
             ? devices.filter(device => device.id === forcedDeviceId)
-            : devices.filter(device =>
-                  [device.displayName, ...(device.aliases[language] ?? [])].some(name =>
-                      mentionsName(text, name, language),
-                  ),
-              );
+            : devices.filter(device => deviceNames(device, language).some(name => mentionsName(text, name, language)));
         if (!named.length && !forcedDeviceId) {
             const similar = devices
                 .map(device => ({
                     device,
                     distance: Math.min(
-                        ...[device.displayName, ...(device.aliases[language] ?? [])].map(
-                            name => similarNameDistance(text, name) ?? Infinity,
-                        ),
+                        ...deviceNames(device, language).map(name => similarNameDistance(text, name) ?? Infinity),
                     ),
                 }))
                 .filter(item => Number.isFinite(item.distance))
@@ -2576,7 +2567,7 @@ export class CommandController {
                 const options = similar
                     .filter(item => item.distance <= similar[0].distance + 1)
                     .slice(0, 3)
-                    .map(item => ({ id: item.device.id, label: item.device.displayName }));
+                    .map(item => ({ id: item.device.id, label: deviceLabel(item.device, language) }));
                 const question = responseText(language, 'deviceSuggestion', {
                     options: sorted(options.map(item => item.label)),
                 });
@@ -2607,7 +2598,7 @@ export class CommandController {
         if (matches.length !== 1) {
             const options = (matches.length ? matches : devices).map(device => ({
                 id: device.id,
-                label: device.displayName,
+                label: deviceLabel(device, language),
             }));
             const question = responseText(language, matches.length ? 'deviceChoices' : 'catalog.askDevice', {
                 options: sorted(options.map(item => item.label)),
@@ -2640,7 +2631,7 @@ export class CommandController {
             );
         return result(
             responseText(language, functions.length ? 'catalog.functions' : 'catalog.noFunctions', {
-                device: device.displayName,
+                device: deviceLabel(device, language),
                 room: room.label,
                 items: sorted(functions),
             }),

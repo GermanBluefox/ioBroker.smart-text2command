@@ -1,5 +1,6 @@
 import { mapCapability } from './CapabilityMapper';
 import type { DeviceRecord, ObjectSnapshot } from './types';
+import { supportedLanguages } from '../i18n/LanguageConfig';
 
 function nameOf(object: ObjectSnapshot): string {
     const name = object.common.name;
@@ -7,6 +8,20 @@ function nameOf(object: ObjectSnapshot): string {
         return name;
     }
     return Object.values(name ?? {})[0] ?? object.id;
+}
+
+/** The translations of a translated `common.name` into the supported languages ({de: "Stehlampe", ru: "Торшер"}). */
+function namesOf(object: ObjectSnapshot): Pick<DeviceRecord, 'names'> {
+    const name = object.common.name;
+    if (!name || typeof name !== 'object') {
+        return {};
+    }
+    const names = Object.fromEntries(
+        supportedLanguages
+            .map(({ code }) => [code, (name as Record<string, unknown>)[code]] as const)
+            .filter((entry): entry is readonly [string, string] => typeof entry[1] === 'string' && !!entry[1].trim()),
+    );
+    return Object.keys(names).length ? { names } : {};
 }
 
 function parentFor(stateId: string, objects: Map<string, ObjectSnapshot>): string {
@@ -78,6 +93,7 @@ export function discoverDevices(objects: ObjectSnapshot[], now = new Date().toIS
                 id: parentId,
                 sourceObjectId: parentId,
                 displayName: nameOf(parent),
+                ...namesOf(parent),
                 roomIds,
                 functionIds,
                 aliases: {},
@@ -117,6 +133,7 @@ export function discoverDevices(objects: ObjectSnapshot[], now = new Date().toIS
             id: object.id,
             sourceObjectId: object.id,
             displayName: nameOf(object),
+            ...namesOf(object),
             roomIds: enums
                 .filter(
                     item =>

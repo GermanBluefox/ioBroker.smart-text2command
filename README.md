@@ -279,6 +279,7 @@ More information: [test guide](documentation/TESTANLEITUNG.md),
 ### **WORK IN PROGRESS**
 
 - add Russian: commands, inflected room and device names, numbers in words, relative commands, answers and admin texts
+- a device with a translated name (`{de: "Stehlampe", ru: "Торшер"}`) is found by its name in every language and named in the language of the request
 
 ### 0.0.17 (2026-11-25)
 

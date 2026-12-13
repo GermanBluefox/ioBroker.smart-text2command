@@ -34,6 +34,8 @@ export interface DeviceRecord {
     id: string;
     sourceObjectId: string;
     displayName: string;
+    /** The translations of the device's `common.name` into the supported languages, when it has any. */
+    names?: Partial<Record<Language, string>>;
     roomIds: string[];
     functionIds: string[];
     enumNames?: Record<string, string | Record<string, string>>;
