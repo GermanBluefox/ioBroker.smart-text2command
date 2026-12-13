@@ -280,6 +280,7 @@ More information: [test guide](documentation/TESTANLEITUNG.md),
 
 - add Russian: commands, inflected room and device names, numbers in words, relative commands, answers and admin texts
 - a device with a translated name (`{de: "Stehlampe", ru: "Торшер"}`) is found by its name in every language and named in the language of the request
+- a device is also known by its name for voice assistants (`common.smartName`, as set in iot or the admin)
 
 ### 0.0.17 (2026-11-25)
 

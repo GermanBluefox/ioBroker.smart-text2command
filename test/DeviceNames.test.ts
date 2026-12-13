@@ -19,10 +19,22 @@ const home: ObjectSnapshot[] = [
     { id: 'test.0.floor_lamp.POWER', type: 'state', common: switchState },
     { id: 'test.0.fan', type: 'channel', common: { name: 'Ventilator' } },
     { id: 'test.0.fan.POWER', type: 'state', common: switchState },
+    // named for voice assistants on the state, as iot does: «Главный свет» is no translation of "Licht Oben"
+    { id: 'test.0.main_light', type: 'channel', common: { name: 'Licht Oben' } },
+    {
+        id: 'test.0.main_light.SET',
+        type: 'state',
+        common: { ...switchState, smartName: { ru: 'Главный свет', smartType: 'LIGHT' } },
+    },
+    { id: 'test.0.heater', type: 'channel', common: { name: 'Heizung' } },
+    { id: 'test.0.heater.SET', type: 'state', common: { ...switchState, smartName: 'ignore' } },
     {
         id: 'enum.rooms.living',
         type: 'enum',
-        common: { name: { de: 'Wohnzimmer', ru: 'Гостиная' }, members: ['test.0.floor_lamp', 'test.0.fan'] },
+        common: {
+            name: { de: 'Wohnzimmer', ru: 'Гостиная' },
+            members: ['test.0.floor_lamp', 'test.0.fan', 'test.0.main_light', 'test.0.heater'],
+        },
     },
 ];
 
@@ -56,6 +68,8 @@ describe('device names in several languages', () => {
             registry.setEnabled(id, true);
             registry.approve(id, `${id}.POWER`, 'turnOn');
         }
+        registry.setEnabled('test.0.main_light', true);
+        registry.approve('test.0.main_light', 'test.0.main_light.SET', 'turnOn');
         const controller = new CommandController(
             registry,
             io,
@@ -99,5 +113,25 @@ describe('device names in several languages', () => {
         expect(result.actions?.[0]).to.include({ deviceId: 'test.0.floor_lamp', status: 'accepted' });
         expect(result.response).to.include('Stehlampe');
         expect(writes).to.deep.equal([{ id: 'test.0.floor_lamp.POWER', value: true }]);
+    });
+
+    it('knows a device by its name for voice assistants', async () => {
+        const devices = discoverDevices(home);
+        const light = devices.find(device => device.id === 'test.0.main_light')!;
+        expect(light.smartNames).to.deep.equal({ ru: 'Главный свет' });
+        expect(deviceNames(light, 'ru')).to.deep.equal(['Licht Oben', 'Главный свет']);
+        expect(deviceLabel(light, 'de')).to.equal('Licht Oben');
+        const heater = devices.find(device => device.id === 'test.0.heater')!;
+        expect(heater.smartNames).to.equal(undefined, "'ignore' is no name");
+
+        const { controller, writes } = fixture('device.turnOn');
+        const result = await controller.process(
+            { requestId: 'names-smart', language: 'ru', text: 'Включи главный свет', mode: 'execute' },
+            'caller',
+        );
+        expect(result.status).to.equal('success');
+        expect(result.actions?.[0]).to.include({ deviceId: 'test.0.main_light', status: 'accepted' });
+        expect(result.response).to.include('Главный свет');
+        expect(writes).to.deep.equal([{ id: 'test.0.main_light.SET', value: true }]);
     });
 });
