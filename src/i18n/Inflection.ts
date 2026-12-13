@@ -14,7 +14,16 @@ interface Token {
 }
 
 const stemmers = new Map<Language, Stemmer | null>();
-const loadPackage = createRequire(__filename);
+let packageLoader: NodeJS.Require | undefined;
+
+/**
+ * Load an NLP.js language package. The loader is made on the first use, not when the module loads: the admin bundles
+ * this module (via `CapabilityName`) and runs in the browser, where `__filename` does not exist.
+ */
+function loadPackage(name: string): unknown {
+    packageLoader ??= createRequire(__filename);
+    return packageLoader(name);
+}
 
 function stemmerFor(language: Language): Stemmer | undefined {
     if (!stemmers.has(language)) {
