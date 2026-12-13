@@ -7,6 +7,7 @@ import type { DeviceCatalogView } from '../devices/DeviceResolver';
 import { inferValueDomain, matchesValueDomain } from '../devices/ValueDomain';
 import type { ValueDomain } from '../devices/ValueDomain';
 import { parseEntities, withoutDeviceNameNumbers } from '../nlp/EntityParser';
+import { isInflectedName, mentionsInflectedName } from '../i18n/Inflection';
 import type { NlpEngine } from '../nlp/NlpEngine';
 import type { IntentDefinition, SendToIntentAction } from '../nlp/types';
 import {
@@ -191,16 +192,29 @@ function normalizeReply(value: string): string {
         .trim();
 }
 
+/** True when the text contains the name, in an inflected form too where the language inflects names. */
+function mentionsName(text: string, name: string, language: Language): boolean {
+    const phrase = normalizeReply(name);
+    return (
+        phrase.length > 0 &&
+        (` ${normalizeReply(text)} `.includes(` ${phrase} `) || mentionsInflectedName(text, name, language))
+    );
+}
+
+/** True when the answer is the name, in an inflected form too where the language inflects names. */
+function answersName(answer: string, name: string, language: Language): boolean {
+    return normalizeReply(name) === normalizeReply(answer) || isInflectedName(answer, name, language);
+}
+
 function namedColorDevices(text: string, language: Language, catalog: DeviceCatalogView): DeviceRecord[] {
-    const request = ` ${normalizeReply(text)} `;
     return catalog
         .list()
         .filter(
             device =>
                 device.status !== 'missing' &&
                 device.discoveredCapabilities.some(capability => capability.role?.startsWith('level.color.')) &&
-                [device.displayName, ...(device.aliases[language] ?? [])].some(
-                    name => name.trim() && request.includes(` ${normalizeReply(name)} `),
+                [device.displayName, ...(device.aliases[language] ?? [])].some(name =>
+                    mentionsName(text, name, language),
                 ),
         );
 }
@@ -307,7 +321,12 @@ function matchingOptionIds(reply: string, options: Array<{ id: string; label: st
     }
     const normalized = normalizeReply(reply);
     return options
-        .filter(option => normalized === normalizeReply(option.id) || normalized === normalizeReply(option.label))
+        .filter(
+            option =>
+                normalized === normalizeReply(option.id) ||
+                normalized === normalizeReply(option.label) ||
+                isInflectedName(reply, option.label, language),
+        )
         .map(option => option.id);
 }
 
@@ -765,14 +784,13 @@ export class CommandController {
                 }
                 if (pending.key === 'device') {
                     const devices = this.catalog.list().filter(device => pending.deviceIds.includes(device.id));
-                    const normalized = normalizeReply(answer);
                     const named = request.selection
                         ? devices.filter(device => device.id === request.selection)
                         : devices.filter(
                               device =>
                                   matchingOptionIds(answer, pending.options ?? [], language).includes(device.id) ||
-                                  [device.displayName, ...(device.aliases[language] ?? [])].some(
-                                      name => normalizeReply(name) === normalized,
+                                  [device.displayName, ...(device.aliases[language] ?? [])].some(name =>
+                                      answersName(answer, name, language),
                                   ),
                           );
                     const rooms = request.selection
@@ -808,7 +826,7 @@ export class CommandController {
                                               [
                                                   capabilityLabel(language, capability),
                                                   capability.stateId.split('.').at(-1) ?? '',
-                                              ].some(label => normalizeReply(label) === normalizeReply(answer)),
+                                              ].some(label => answersName(answer, label, language)),
                                       )
                                       .map(capability => capability.stateId) ?? []),
                               ]),
@@ -1773,7 +1791,7 @@ export class CommandController {
         });
         const named = eligible.filter(({ device }) =>
             [device.displayName, ...(device.aliases[language] ?? [])].some(name =>
-                ` ${normalized} `.includes(` ${normalizeReply(name)} `),
+                mentionsName(request.text, name, language),
             ),
         );
         const candidates = named.length ? named : eligible;
@@ -2049,7 +2067,7 @@ export class CommandController {
             if (!value || value.length < 3) {
                 return 0;
             }
-            return ` ${normalized} `.includes(` ${value} `)
+            return ` ${normalized} `.includes(` ${value} `) || mentionsInflectedName(request.text, name, language)
                 ? 100
                 : compact.includes(value.replace(/ /g, '')) && value.length >= 5
                   ? 40
@@ -2538,10 +2556,9 @@ export class CommandController {
         const named = forcedDeviceId
             ? devices.filter(device => device.id === forcedDeviceId)
             : devices.filter(device =>
-                  [device.displayName, ...(device.aliases[language] ?? [])].some(name => {
-                      const phrase = normalizeReply(name);
-                      return phrase && ` ${normalizeReply(text)} `.includes(` ${phrase} `);
-                  }),
+                  [device.displayName, ...(device.aliases[language] ?? [])].some(name =>
+                      mentionsName(text, name, language),
+                  ),
               );
         if (!named.length && !forcedDeviceId) {
             const similar = devices
