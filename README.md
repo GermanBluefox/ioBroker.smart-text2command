@@ -283,6 +283,7 @@ More information: [test guide](documentation/TESTANLEITUNG.md),
 - a device is also known by its name for voice assistants (`common.smartName`, as set in iot or the admin)
 - devices in `alias.0` are found: an alias counts when the states it points to exist, and pointing it elsewhere asks for a new approval
 - switches with a role like `switch.light` or `switch.power` are switched on and off (locks and gates are not)
+- the analysis in `output.result` keeps the first entries of long lists instead of failing with `RESULT_TOO_LARGE`
 
 ### 0.0.17 (2026-11-25)
 

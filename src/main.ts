@@ -2,6 +2,7 @@ import * as utils from '@iobroker/adapter-core';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { MessageRouter } from './api/MessageRouter';
+import { MAX_STATE_RESULT, stateResult } from './api/StateResult';
 import { CommandController } from './commands/CommandController';
 import type { DeviceIO } from './commands/types';
 import { discoverDevices } from './devices/DeviceDiscovery';
@@ -242,8 +243,8 @@ class SmartText2command extends utils.Adapter {
             );
             const response =
                 result && typeof result === 'object' && 'response' in result ? String(result.response) : '';
-            const serialized = JSON.stringify(result);
-            if (serialized.length > 16_384) {
+            const serialized = stateResult(result);
+            if (serialized.length > MAX_STATE_RESULT) {
                 throw new Error('RESULT_TOO_LARGE');
             }
             await this.setState('output.response', response.slice(0, 2000), true);
