@@ -5,6 +5,7 @@ import type { DeviceCatalog } from '../devices/DeviceCatalog';
 import type { ActionKind, BooleanWordOverrides } from '../devices/types';
 import { capabilityName } from '../devices/CapabilityName';
 import { isVisibleDevice } from '../devices/DeviceVisibility';
+import { type GroupBy, deviceGroups, inGroup } from '../devices/DeviceGroups';
 import { defaultLanguage, isSupportedLanguage } from '../i18n/LanguageConfig';
 import type { IntentRepository } from '../nlp/IntentRepository';
 import type { ModelRepository } from '../nlp/ModelRepository';
@@ -153,6 +154,8 @@ export class MessageRouter {
                                           capability.toLocaleLowerCase(language),
                                   ))),
                 );
+                const groupBy =
+                    payload.groupBy === 'rooms' || payload.groupBy === 'functions' ? payload.groupBy : undefined;
                 const enumOptions = (
                     kind: 'roomIds' | 'functionIds',
                 ): Array<{ id: string; name: string | Record<string, string> }> =>
@@ -163,6 +166,7 @@ export class MessageRouter {
                 return {
                     total: devices.length,
                     devices: devices.slice(offset, offset + limit),
+                    ...(groupBy ? { groups: deviceGroups(devices, groupBy) } : {}),
                     rooms: enumOptions('roomIds'),
                     functions: enumOptions('functionIds'),
                     capabilities: [
@@ -217,6 +221,9 @@ export class MessageRouter {
             if (command === 'updateDevice') {
                 return await this.updateDevice(payload);
             }
+            if (command === 'setDevicesEnabled') {
+                return await this.setDevicesEnabled(payload);
+            }
             if (command === 'listIntents') {
                 return { intents: [...systemIntents(), ...this.options.getUserIntents()] };
             }
@@ -268,6 +275,24 @@ export class MessageRouter {
         } catch (error) {
             return { error: error instanceof Error ? error.message : 'UNKNOWN_ERROR' };
         }
+    }
+
+    /** Switch all shown devices of one room or function on or off: `{room | functionId, enabled}`. */
+    private async setDevicesEnabled(payload: Payload): Promise<unknown> {
+        if (
+            (payload.room === undefined) === (payload.functionId === undefined) ||
+            typeof payload.enabled !== 'boolean'
+        ) {
+            throw new Error('Invalid device group');
+        }
+        const by: GroupBy = payload.room !== undefined ? 'rooms' : 'functions';
+        const id = this.string(by === 'rooms' ? payload.room : payload.functionId);
+        const deviceIds = this.options.catalog
+            .list()
+            .filter(device => isVisibleDevice(device) && inGroup(device, by, id))
+            .map(device => device.id);
+        await this.options.catalog.setEnabledMany(deviceIds, payload.enabled);
+        return { status: 'updated', count: deviceIds.length };
     }
 
     private async updateDevice(payload: Payload): Promise<unknown> {

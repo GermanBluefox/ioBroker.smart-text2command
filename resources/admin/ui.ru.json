@@ -202,5 +202,14 @@
   "error.text_length": "Введите от 1 до 1000 символов",
   "ui.capability": "Возможность",
   "ui.minimum": "Минимум",
-  "ui.maximum": "Максимум"
+  "ui.maximum": "Максимум",
+  "ui.group_by": "Группировать",
+  "ui.group_none": "Без группировки",
+  "ui.group_rooms": "По комнатам",
+  "ui.group_functions": "По функциям",
+  "ui.all_enabled": "Все включены",
+  "ui.enabled_of": "Включено {enabled} из {total}",
+  "ui.group_saved": "Устройства сохранены",
+  "ui.system_intent": "Системный интент",
+  "ui.system_intent_read_only": "Встроенный, только для просмотра. Для своих фраз создайте новый интент."
 }

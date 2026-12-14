@@ -40,6 +40,8 @@ export interface DeviceRecord {
     names?: Partial<Record<Language, string>>;
     /** the names for voice assistants per language (`common.smartName` of the device or one of its states) */
     smartNames?: Partial<Record<Language, string>>;
+    /** The type of ioBroker's type detector (`light`, `dimmer`, `window` …), when it knows the device. */
+    deviceType?: string;
     roomIds: string[];
     functionIds: string[];
     enumNames?: Record<string, string | Record<string, string>>;

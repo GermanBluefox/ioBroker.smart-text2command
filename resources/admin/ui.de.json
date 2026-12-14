@@ -202,5 +202,14 @@
   "error.text_length": "Bitte 1 bis 1000 Zeichen eingeben",
   "ui.capability": "Capability",
   "ui.minimum": "Minimum",
-  "ui.maximum": "Maximum"
+  "ui.maximum": "Maximum",
+  "ui.group_by": "Gruppieren",
+  "ui.group_none": "Nicht gruppieren",
+  "ui.group_rooms": "Nach Räumen",
+  "ui.group_functions": "Nach Funktionen",
+  "ui.all_enabled": "Alle aktiv",
+  "ui.enabled_of": "{enabled} von {total} aktiv",
+  "ui.group_saved": "Geräte gespeichert",
+  "ui.system_intent": "System-Intent",
+  "ui.system_intent_read_only": "Fest eingebaut, nur zum Ansehen. Für eigene Sätze lege einen neuen Intent an."
 }

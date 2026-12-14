@@ -43,6 +43,10 @@ export class DeviceCatalog {
     public async setEnabled(deviceId: string, enabled: boolean): Promise<void> {
         await this.update(registry => registry.setEnabled(deviceId, enabled));
     }
+    /** Switch many devices on or off at once, saved once. */
+    public async setEnabledMany(deviceIds: string[], enabled: boolean): Promise<void> {
+        await this.update(registry => deviceIds.forEach(deviceId => registry.setEnabled(deviceId, enabled)));
+    }
     public async setAliases(deviceId: string, aliases: DeviceRecord['aliases']): Promise<void> {
         await this.update(registry => registry.setAliases(deviceId, aliases));
     }

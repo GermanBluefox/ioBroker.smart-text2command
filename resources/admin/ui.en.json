@@ -202,5 +202,14 @@
   "error.text_length": "Enter 1 to 1000 characters",
   "ui.capability": "Capability",
   "ui.minimum": "Minimum",
-  "ui.maximum": "Maximum"
+  "ui.maximum": "Maximum",
+  "ui.group_by": "Group by",
+  "ui.group_none": "No grouping",
+  "ui.group_rooms": "By rooms",
+  "ui.group_functions": "By functions",
+  "ui.all_enabled": "All enabled",
+  "ui.enabled_of": "{enabled} of {total} enabled",
+  "ui.group_saved": "Devices saved",
+  "ui.system_intent": "System intent",
+  "ui.system_intent_read_only": "Built in, read only. For your own sentences create a new intent."
 }
