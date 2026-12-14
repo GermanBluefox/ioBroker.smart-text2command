@@ -97,7 +97,7 @@ export function discoverDevices(objects: ObjectSnapshot[], now = new Date().toIS
         if (object.type !== 'state' || object.id.startsWith('system.')) {
             continue;
         }
-        const capability = mapCapability(object);
+        const capability = mapCapability(object, id => byId.get(id));
         if (!capability && !object.common.role) {
             continue;
         }

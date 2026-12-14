@@ -12,6 +12,8 @@ export interface Capability {
     name?: string | Record<string, string>;
     stateId: string;
     readStateId?: string;
+    /** The states an alias reads from and writes to: an approval holds only as long as they stay the same. */
+    aliasOf?: { read?: string; write?: string };
     readable: boolean;
     writable: boolean;
     valueKind: ValueKind;

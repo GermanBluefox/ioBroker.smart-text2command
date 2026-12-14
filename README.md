@@ -281,6 +281,8 @@ More information: [test guide](documentation/TESTANLEITUNG.md),
 - add Russian: commands, inflected room and device names, numbers in words, relative commands, answers and admin texts
 - a device with a translated name (`{de: "Stehlampe", ru: "Торшер"}`) is found by its name in every language and named in the language of the request
 - a device is also known by its name for voice assistants (`common.smartName`, as set in iot or the admin)
+- devices in `alias.0` are found: an alias counts when the states it points to exist, and pointing it elsewhere asks for a new approval
+- switches with a role like `switch.light` or `switch.power` are switched on and off (locks and gates are not)
 
 ### 0.0.17 (2026-11-25)
 
