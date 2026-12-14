@@ -287,6 +287,9 @@ More information: [test guide](documentation/TESTANLEITUNG.md),
 - the device list shows the icon of the device type (light, dimmer, window …), found by ioBroker's type detector as in iot
 - the device list can be grouped by rooms or functions (without a filter); a switch turns all devices of a group on or off
 - the system intents can be opened to read their examples in every language
+- the admin keeps its tab, the filters and groups of the device list and the language of the test lab in the browser
+- a group of the device list approves the usual actions (on/off, reading) of all its devices at once (after showing every device and action), optionally enabling them
+- the device list is compact and shows per device whether it can be used by voice (off, active without approval, what it may do); switching voice control on approves the usual actions of a device without approvals; filter by this state, hide inactive devices, a hint in the overview about active devices without approval
 
 ### 0.0.17 (2026-11-25)
 

@@ -8,6 +8,7 @@ import type { DeviceIO } from './commands/types';
 import { discoverDevices } from './devices/DeviceDiscovery';
 import { DeviceCatalog } from './devices/DeviceCatalog';
 import { isVisibleDevice } from './devices/DeviceVisibility';
+import { controlState } from './devices/DeviceControl';
 import type { ObjectSnapshot } from './devices/types';
 import { DeviceRepository } from './storage/DeviceRepository';
 import { IntentRepository } from './nlp/IntentRepository';
@@ -179,14 +180,11 @@ class SmartText2command extends utils.Adapter {
                 modelVersion: this.modelVersion,
                 deviceCount: this.catalog?.list().filter(isVisibleDevice).length ?? 0,
                 approvedDevices:
-                    this.catalog
-                        ?.list()
-                        .filter(
-                            device =>
-                                isVisibleDevice(device) &&
-                                device.enabled &&
-                                Object.keys(device.approvedCapabilities).length > 0,
-                        ).length ?? 0,
+                    this.catalog?.list().filter(device => isVisibleDevice(device) && controlState(device) === 'ready')
+                        .length ?? 0,
+                pendingDevices:
+                    this.catalog?.list().filter(device => isVisibleDevice(device) && controlState(device) === 'pending')
+                        .length ?? 0,
                 lastError: this.lastError,
             }),
         });
